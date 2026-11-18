@@ -1,5 +1,8 @@
 import argparse
 
+from keyword_search import displayKeywordSearchResults, keywordSearch
+from search_utils import importData
+
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Keyword Search CLI")
@@ -12,8 +15,12 @@ def main() -> None:
 
     match args.command:
         case "search":
+            data = importData('./data/movies.json')
+            results = keywordSearch(data, args.query, 5)
+
             print(f"Searching for: {args.query}")
-            pass
+            displayKeywordSearchResults(results)
+
         case _:
             parser.print_help()
 
