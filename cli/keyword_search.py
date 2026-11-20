@@ -1,29 +1,27 @@
-import string
+from search_utils import import_data, load_Stopwords, preprocess_text, process_token_match, tokenize_text
 
+STOPWORDS = load_Stopwords()
 
-def keywordSearch(data, query: str, resultLimit: int):
+def keyword_search(query: str, resultLimit: int):
+    data = import_data()
     results = []
-    for movie in data["movies"]:
+
+    for movie in data:
         preprocess_query = preprocess_text(query)
         preprocess_title = preprocess_text(movie['title'])
 
-        if preprocess_query in preprocess_title:
+        if process_token_match(
+            tokenize_text(preprocess_query, STOPWORDS), 
+            tokenize_text(preprocess_title, STOPWORDS)):
+
             results.append(movie['title'])
             if len(results) >= resultLimit:
                 break
+
     return results
 
-def preprocess_text(text: str) -> str:
-    #drop text to lower case
-    text = text.lower()
-
-    #remove punctuation
-    puncTable = str.maketrans("", "", string.punctuation)
-    text = text.translate(puncTable)
-
-    return text
-
-def displayKeywordSearchResults(results):
+def display_keyword_search_results(query: str, results: list[str]):
+    print(f"Searching for: {query}")
     for index, result in enumerate(results, 1):
         print(f"{index}. {result}")
 

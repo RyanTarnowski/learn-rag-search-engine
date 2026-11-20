@@ -1,13 +1,65 @@
 import json
+import os
+import string
 
+from nltk.stem import PorterStemmer
 
-def importData(filePath):
+stemmer = PorterStemmer()
+
+PROJECT_ROOT = (os.path.dirname(os.path.dirname(__file__)))
+DATA_PATH = os.path.join(PROJECT_ROOT, "data", "movies.json")
+STOPWORDS_PATH = os.path.join(PROJECT_ROOT, "data", "stopwords.txt")
+
+def import_data():
     try: 
-        with open(filePath, "r", encoding="utf-8") as file:
+        with open(DATA_PATH, "r", encoding="utf-8") as file:
             data = json.load(file)
-            return data
+            return data["movies"]
     except FileNotFoundError:
-        print(f"Error: File {filePath} does not exist")
+        print(f"Error: File {DATA_PATH} does not exist")
+        return []
     except json.JSONDecodeError:
         print("Error: file contains invalid json formatting")
+        return []
 
+def preprocess_text(text: str) -> str:
+    #drop text to lower case
+    text = text.lower()
+
+    #remove punctuation
+    puncTable = str.maketrans("", "", string.punctuation)
+    text = text.translate(puncTable)
+
+    return text
+
+def tokenize_text(text: str, stopwords: list[str]) -> list[str]:
+    tokens = strip_stopwords(text.split(" "), stopwords)
+
+    for i, token in enumerate(tokens):
+        tokens[i] = stemmer.stem(token)
+
+    return tokens
+
+def process_token_match(split_query: list[str], split_title: list[str]) -> bool:
+    for query_token in split_query:
+        for title_token in split_title:
+            if query_token in title_token:
+                return True
+
+    return False
+
+def load_Stopwords() -> list[str]:
+    try:
+        with open(STOPWORDS_PATH, encoding="utf-8") as file:
+            stopwords = file.read().splitlines()
+           
+            for i, word in enumerate(stopwords):
+                stopwords[i] = preprocess_text(word)
+
+        return stopwords
+    except FileNotFoundError:
+        print(f"Error: File {STOPWORDS_PATH} does not exist")
+        return []
+
+def strip_stopwords(words: list[str], stopwords: list[str]) -> list[str]:
+    return [word for word in words if word not in set(stopwords)]

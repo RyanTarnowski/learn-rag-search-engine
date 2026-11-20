@@ -1,7 +1,6 @@
 import argparse
 
-from keyword_search import displayKeywordSearchResults, keywordSearch
-from search_utils import importData
+from keyword_search import display_keyword_search_results, keyword_search 
 
 
 def main() -> None:
@@ -15,11 +14,8 @@ def main() -> None:
 
     match args.command:
         case "search":
-            data = importData('./data/movies.json')
-            results = keywordSearch(data, args.query, 5)
-
-            print(f"Searching for: {args.query}")
-            displayKeywordSearchResults(results)
+            results = keyword_search(args.query, 5)
+            display_keyword_search_results(args.query, results)
 
         case _:
             parser.print_help()
