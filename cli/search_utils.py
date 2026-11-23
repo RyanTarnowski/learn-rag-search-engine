@@ -40,6 +40,13 @@ def tokenize_text(text: str, stopwords: list[str]) -> list[str]:
 
     return tokens
 
+def tokenize_term(term: str, stopwords: list[str]) -> str:
+    token = tokenize_text(term, stopwords)
+    if len(token) != 1:
+        raise ValueError("Term Tokenizer returned more than one term")
+
+    return token[0]
+
 def process_token_match(split_query: list[str], split_title: list[str]) -> bool:
     for query_token in split_query:
         for title_token in split_title:

@@ -1,6 +1,6 @@
 import argparse
 
-from keyword_search import display_keyword_search_results, keyword_search 
+from keyword_search import build_command, display_keyword_search_results, keyword_search, tf_command 
 
 
 def main() -> None:
@@ -10,6 +10,12 @@ def main() -> None:
     search_parser = subparsers.add_parser("search", help="Search movies using keywords")
     search_parser.add_argument("query", type=str, help="Search query")
 
+    search_parser = subparsers.add_parser("build", help="build movie cache")
+
+    search_parser = subparsers.add_parser("tf", help="Lookup term frequency")
+    search_parser.add_argument("doc_id", type=str, help="Document to loopup")
+    search_parser.add_argument("term", type=str, help="term to loopup")
+
     args = parser.parse_args()
 
     match args.command:
@@ -17,9 +23,16 @@ def main() -> None:
             results = keyword_search(args.query, 5)
             display_keyword_search_results(args.query, results)
 
+        case "build":
+            print("Building inverted index...")
+            build_command()
+            print("Inverted index built successfully.")
+
+        case "tf":
+            print("Getting term frequency...")
+            tf_command(int(args.doc_id), args.term) 
         case _:
             parser.print_help()
-
 
 if __name__ == "__main__":
     main()

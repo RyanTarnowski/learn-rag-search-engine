@@ -1,22 +1,35 @@
-from search_utils import import_data, load_Stopwords, preprocess_text, process_token_match, tokenize_text
+import os
+import pickle
+
+from pathlib import Path
+from collections import Counter, defaultdict
+from search_utils import import_data, load_Stopwords, preprocess_text, process_token_match, tokenize_term, tokenize_text, PROJECT_ROOT
+
 
 STOPWORDS = load_Stopwords()
 
+INDEX_CACHE_PATH = os.path.join(PROJECT_ROOT, "cache", "index.pkl")
+DOCMAP_CACHE_PATH = os.path.join(PROJECT_ROOT, "cache", "docmap.pkl")
+TERM_FREQ_CACHE_PATH = os.path.join(PROJECT_ROOT, "cache", "term_frequencies.pkl")
+
 def keyword_search(query: str, resultLimit: int):
-    data = import_data()
+    invertedIndex = InvertedIndex()
     results = []
 
-    for movie in data:
-        preprocess_query = preprocess_text(query)
-        preprocess_title = preprocess_text(movie['title'])
+    try:
+        invertedIndex.load()
+    except FileNotFoundError as e:
+        print(e)
+        return results
 
-        if process_token_match(
-            tokenize_text(preprocess_query, STOPWORDS), 
-            tokenize_text(preprocess_title, STOPWORDS)):
+    query_tokens = tokenize_text(preprocess_text(query), STOPWORDS)
 
-            results.append(movie['title'])
+    for token in query_tokens:
+        for doc_id in invertedIndex.get_documents(token):
+            results.append(invertedIndex.docmap[doc_id].get("title"))
+       
             if len(results) >= resultLimit:
-                break
+                return results
 
     return results
 
@@ -25,3 +38,76 @@ def display_keyword_search_results(query: str, results: list[str]):
     for index, result in enumerate(results, 1):
         print(f"{index}. {result}")
 
+class InvertedIndex:
+    def __init__(self) -> None:
+        self.index = {}
+        self.docmap = {}
+        self.term_frequencies = defaultdict(Counter)
+        self.index_cache_path = Path(INDEX_CACHE_PATH)
+        self.docmap_cache_path = Path(DOCMAP_CACHE_PATH)
+        self.term_frequencies_path = Path(TERM_FREQ_CACHE_PATH)
+
+    def __add_document(self, doc_id: int, text: str):
+        preprocessed_text = preprocess_text(text)
+        tokens = tokenize_text(preprocessed_text, STOPWORDS)
+
+        for token in tokens:
+            self.index.setdefault(token, set()).add(doc_id)
+            self.term_frequencies[doc_id][token] += 1
+
+    def get_documents(self, term) -> list[str]:
+        terms = self.index.get(term, set())
+        return sorted(terms)
+
+    def build(self):
+        data = import_data()
+
+        for item in data:
+            self.docmap[item['id']] = item
+            self.__add_document(item['id'], f"{item['title']} {item['description']}")
+
+    def save(self):
+        self.index_cache_path.parent.mkdir(parents=True, exist_ok=True)
+
+        with open(INDEX_CACHE_PATH, "wb") as file:
+            pickle.dump(self.index, file)
+
+        with open(DOCMAP_CACHE_PATH, "wb") as file:
+            pickle.dump(self.docmap, file)
+
+        with open(TERM_FREQ_CACHE_PATH, "wb") as file:
+            pickle.dump(self.term_frequencies, file)
+
+    def load(self):
+        if not os.path.isfile(self.index_cache_path):
+            raise FileNotFoundError(f"Could not find file: {self.index_cache_path}")
+
+        if not os.path.isfile(self.docmap_cache_path):
+            raise FileNotFoundError(f"Could not find file: {self.docmap_cache_path}")
+
+        if not os.path.isfile(self.term_frequencies_path):
+            raise FileNotFoundError(f"Could not find file: {self.term_frequencies_path}")
+
+        with open(INDEX_CACHE_PATH, "rb") as file:
+            self.index = pickle.load(file)
+
+        with open(DOCMAP_CACHE_PATH, "rb") as file:
+            self.docmap = pickle.load(file)
+            
+        with open(TERM_FREQ_CACHE_PATH, "rb") as file:
+            self.term_frequencies = pickle.load(file)
+
+    def get_tf(self, doc_id: int, term: str) -> int:
+        return self.term_frequencies[doc_id][term]
+            
+def build_command():
+    invertedIndex = InvertedIndex()
+    invertedIndex.build()
+    invertedIndex.save()
+
+def tf_command(doc_id: int, term: str):
+    invertedIndex = InvertedIndex()
+    invertedIndex.load()
+    term = tokenize_term(term, STOPWORDS)
+    term_freq = invertedIndex.get_tf(doc_id, term)
+    print(f"{term}: {term_freq}")
