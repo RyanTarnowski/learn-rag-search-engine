@@ -1,3 +1,4 @@
+import math
 import os
 import pickle
 
@@ -111,3 +112,14 @@ def tf_command(doc_id: int, term: str):
     term = tokenize_term(term, STOPWORDS)
     term_freq = invertedIndex.get_tf(doc_id, term)
     print(f"{term}: {term_freq}")
+
+def idf_command(term: str):
+    invertedIndex = InvertedIndex()
+    invertedIndex.load()
+    term = tokenize_term(term, STOPWORDS)
+    term_match_doc_count = len(invertedIndex.get_documents(term))
+    total_doc_count = len(invertedIndex.docmap)
+    idf = math.log((total_doc_count + 1) / (term_match_doc_count + 1))
+    
+    print(f"Inverse document frequency of '{term}': {idf:.2f}")
+

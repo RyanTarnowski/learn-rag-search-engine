@@ -33,7 +33,7 @@ def preprocess_text(text: str) -> str:
     return text
 
 def tokenize_text(text: str, stopwords: list[str]) -> list[str]:
-    tokens = strip_stopwords(text.split(" "), stopwords)
+    tokens = strip_stopwords(text.split(), stopwords)
 
     for i, token in enumerate(tokens):
         tokens[i] = stemmer.stem(token)
