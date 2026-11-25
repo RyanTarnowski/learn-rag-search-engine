@@ -100,6 +100,15 @@ class InvertedIndex:
 
     def get_tf(self, doc_id: int, term: str) -> int:
         return self.term_frequencies[doc_id][term]
+
+    def get_idf(self, term: str) -> float:
+        term_match_doc_count = len(self.get_documents(term))
+        total_doc_count = len(self.docmap)
+        return math.log((total_doc_count + 1) / (term_match_doc_count + 1))
+    
+    def get_tfidf(self, doc_id: int, term: str) -> float:
+        return self.get_tf(doc_id, term) * self.get_idf(term)
+
             
 def build_command():
     invertedIndex = InvertedIndex()
@@ -117,9 +126,12 @@ def idf_command(term: str):
     invertedIndex = InvertedIndex()
     invertedIndex.load()
     term = tokenize_term(term, STOPWORDS)
-    term_match_doc_count = len(invertedIndex.get_documents(term))
-    total_doc_count = len(invertedIndex.docmap)
-    idf = math.log((total_doc_count + 1) / (term_match_doc_count + 1))
-    
+    idf = invertedIndex.get_idf(term)
     print(f"Inverse document frequency of '{term}': {idf:.2f}")
 
+def tfidf_commmand(doc_id:int, term:str):
+    invertedIndex = InvertedIndex()
+    invertedIndex.load()
+    term = tokenize_term(term, STOPWORDS)
+    tfidf = invertedIndex.get_tfidf(doc_id, term)
+    print(f"TF-IDF score of '{term}' in document '{doc_id}': {tfidf:.2f}")
