@@ -109,6 +109,10 @@ class InvertedIndex:
     def get_tfidf(self, doc_id: int, term: str) -> float:
         return self.get_tf(doc_id, term) * self.get_idf(term)
 
+    def get_bm25_idf(self, term: str) -> float:
+        term_match_doc_count = len(self.get_documents(term))
+        total_doc_count = len(self.docmap)
+        return math.log((total_doc_count - term_match_doc_count + 0.5) / (term_match_doc_count + 0.5) + 1)
             
 def build_command():
     invertedIndex = InvertedIndex()
@@ -135,3 +139,12 @@ def tfidf_commmand(doc_id:int, term:str):
     term = tokenize_term(term, STOPWORDS)
     tfidf = invertedIndex.get_tfidf(doc_id, term)
     print(f"TF-IDF score of '{term}' in document '{doc_id}': {tfidf:.2f}")
+
+def bm25_idf_command(term: str):
+    invertedIndex = InvertedIndex()
+    invertedIndex.load()
+    term = tokenize_term(term, STOPWORDS)
+    bm25idf = invertedIndex.get_bm25_idf(term)
+    print(f"BM25 IDF score of '{term}': {bm25idf:.2f}")
+
+   

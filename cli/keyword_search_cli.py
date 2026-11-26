@@ -1,6 +1,6 @@
 import argparse
 
-from keyword_search import build_command, display_keyword_search_results, idf_command, keyword_search, tf_command, tfidf_commmand 
+from keyword_search import bm25_idf_command, build_command, display_keyword_search_results, idf_command, keyword_search, tf_command, tfidf_commmand 
 
 
 def main() -> None:
@@ -12,17 +12,19 @@ def main() -> None:
 
     search_parser = subparsers.add_parser("build", help="build movie cache")
 
-    search_parser = subparsers.add_parser("tf", help="Lookup term frequency")
-    search_parser.add_argument("doc_id", type=str, help="Document to loopup")
-    search_parser.add_argument("term", type=str, help="term to loopup")
+    tf_parser = subparsers.add_parser("tf", help="Lookup term frequency")
+    tf_parser.add_argument("doc_id", type=str, help="Document to loopup")
+    tf_parser.add_argument("term", type=str, help="term to loopup")
 
-    search_parser = subparsers.add_parser("idf", help="Inverse document frequency")
-    search_parser.add_argument("term", type=str, help="term to loopup")
+    idf_parser = subparsers.add_parser("idf", help="Inverse document frequency")
+    idf_parser.add_argument("term", type=str, help="term to loopup")
 
+    tf_idf_parser = subparsers.add_parser("tfidf", help="Lookup term frequency relevance")
+    tf_idf_parser.add_argument("doc_id", type=str, help="Document to loopup")
+    tf_idf_parser.add_argument("term", type=str, help="term to loopup")
 
-    search_parser = subparsers.add_parser("tfidf", help="Lookup term frequency relevance")
-    search_parser.add_argument("doc_id", type=str, help="Document to loopup")
-    search_parser.add_argument("term", type=str, help="term to loopup")
+    bm25_idf_parser = subparsers.add_parser("bm25idf", help="Get BM25 IDF score for a given term")
+    bm25_idf_parser.add_argument("term", type=str, help="Term to get BM25 IDF score for")
 
     args = parser.parse_args()
 
@@ -47,6 +49,10 @@ def main() -> None:
         case "tfidf":
             print("Inverse document frequency relevance...")
             tfidf_commmand(int(args.doc_id), args.term)
+
+        case "bm25idf":
+            print("bm25 Inverse document frequency...")
+            bm25_idf_command(args.term)
 
         case _:
             parser.print_help()
