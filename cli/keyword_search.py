@@ -4,7 +4,7 @@ import pickle
 
 from pathlib import Path
 from collections import Counter, defaultdict
-from search_utils import import_data, load_Stopwords, preprocess_text, process_token_match, tokenize_term, tokenize_text, PROJECT_ROOT
+from search_utils import BM25_K1, import_data, load_Stopwords, preprocess_text, process_token_match, tokenize_term, tokenize_text, PROJECT_ROOT
 
 
 STOPWORDS = load_Stopwords()
@@ -113,7 +113,11 @@ class InvertedIndex:
         term_match_doc_count = len(self.get_documents(term))
         total_doc_count = len(self.docmap)
         return math.log((total_doc_count - term_match_doc_count + 0.5) / (term_match_doc_count + 0.5) + 1)
-            
+
+    def get_bm25_tf(self, doc_id: int, term: str, k1: float = BM25_K1) -> float:
+        tf = self.get_tf(doc_id, term)
+        return (tf * (k1 + 1)) / (tf + k1) 
+
 def build_command():
     invertedIndex = InvertedIndex()
     invertedIndex.build()
@@ -147,4 +151,9 @@ def bm25_idf_command(term: str):
     bm25idf = invertedIndex.get_bm25_idf(term)
     print(f"BM25 IDF score of '{term}': {bm25idf:.2f}")
 
-   
+def bm25_tf_command(doc_id: int, term: str, k1: float = BM25_K1):
+    invertedIndex = InvertedIndex()
+    invertedIndex.load()
+    term = tokenize_term(term, STOPWORDS)
+    bm25tf = invertedIndex.get_bm25_tf(doc_id, term, k1)
+    print(f"BM25 TF score of '{term}' in document '{doc_id}': {bm25tf:.2f}")

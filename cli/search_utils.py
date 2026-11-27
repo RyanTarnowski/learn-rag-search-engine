@@ -10,6 +10,8 @@ PROJECT_ROOT = (os.path.dirname(os.path.dirname(__file__)))
 DATA_PATH = os.path.join(PROJECT_ROOT, "data", "movies.json")
 STOPWORDS_PATH = os.path.join(PROJECT_ROOT, "data", "stopwords.txt")
 
+BM25_K1 = 1.5
+
 def import_data():
     try: 
         with open(DATA_PATH, "r", encoding="utf-8") as file:
