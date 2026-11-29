@@ -4,7 +4,7 @@ import pickle
 
 from pathlib import Path
 from collections import Counter, defaultdict
-from search_utils import BM25_B, BM25_K1, import_data, load_Stopwords, preprocess_text, process_token_match, tokenize_term, tokenize_text, PROJECT_ROOT
+from search_utils import BM25_B, BM25_K1, BM25_LIMIT, import_data, load_Stopwords, preprocess_text, process_token_match, tokenize_term, tokenize_text, PROJECT_ROOT
 
 
 STOPWORDS = load_Stopwords()
@@ -150,6 +150,23 @@ class InvertedIndex:
 
         return (tf * (k1 + 1)) / (tf + k1 * ln) 
 
+    def bm25(self, doc_id: int, term: str) -> float:
+        bm25_tf = self.get_bm25_tf(doc_id, term)
+        bm25_idf = self.get_bm25_idf(term)
+        return bm25_tf * bm25_idf
+
+    def bm25_search(self, query: str, limit: int = BM25_LIMIT) -> dict:
+        preprocessed_text = preprocess_text(query)
+        tokens = tokenize_text(preprocessed_text, STOPWORDS)
+        scores = {}
+
+        for doc_id in self.docmap:
+            scores[doc_id] = 0
+            for token in tokens:
+                scores[doc_id] += self.bm25(doc_id, token)
+
+        return dict(sorted(scores.items(), key=lambda item: item[1], reverse=True)[:limit])
+
 def build_command():
     invertedIndex = InvertedIndex()
     invertedIndex.build()
@@ -189,3 +206,11 @@ def bm25_tf_command(doc_id: int, term: str, k1: float = BM25_K1, b: float = BM25
     term = tokenize_term(term, STOPWORDS)
     bm25tf = invertedIndex.get_bm25_tf(doc_id, term, k1)
     print(f"BM25 TF score of '{term}' in document '{doc_id}': {bm25tf:.2f}")
+
+def bm25_search_command(query: str, limit: int = BM25_LIMIT):
+    invertedIndex = InvertedIndex()
+    invertedIndex.load()
+    results = invertedIndex.bm25_search(query, limit)
+
+    for index, (key, value) in enumerate(results.items(), 1):
+        print(f"{index}. ({key}) {invertedIndex.docmap[key]['title']} - Score: {value:.2f}")
