@@ -1,6 +1,6 @@
 import argparse
 
-from lib.semantic_search import embed_text, verify_embeddings, verify_model
+from lib.semantic_search import embed_query_text, embed_text, verify_embeddings, verify_model
 
 
 def main() -> None:
@@ -11,6 +11,9 @@ def main() -> None:
 
     embed_parser = subparsers.add_parser("embed-text", help="Uses semantic model to embed text")
     embed_parser.add_argument("text", type=str, help="text to embed")
+
+    embed_query = subparsers.add_parser("embed-query", help="Uses semantic model to embed user query")
+    embed_query.add_argument("query", type=str, help="query to embed")
 
     args = parser.parse_args()
 
@@ -23,6 +26,9 @@ def main() -> None:
 
         case "embed-text":
             embed_text(args.text)
+
+        case "embed-query":
+            embed_query_text(args.query)
 
         case _:
             parser.print_help()
