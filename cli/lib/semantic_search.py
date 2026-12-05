@@ -4,8 +4,7 @@ import numpy as np
 
 from pathlib import Path
 from sentence_transformers import SentenceTransformer
-from torch import Tensor
-from search_utils import PROJECT_ROOT, import_data
+from search_utils import LIMIT, PROJECT_ROOT, import_data
 
 EMBEDDINGS_PATH = os.path.join(PROJECT_ROOT, "cache", "movie_embeddings.npy")
 
@@ -13,11 +12,11 @@ class SemanticSearch:
     def __init__(self, model_name: str = "all-MiniLM-L6-v2") -> None:
         self.model = SentenceTransformer(model_name)
         self.embeddings = None
-        self.documents = None
+        self.documents: list[dict] | None = None
         self.document_map = {}
         self.embeddings_path = Path(EMBEDDINGS_PATH)
         
-    def generate_embedding(self, text: str) -> Tensor:
+    def generate_embedding(self, text: str) -> np.ndarray:
         if not text or not text.strip():
             raise ValueError("text input can not be empty")
 
@@ -56,6 +55,22 @@ class SemanticSearch:
         
         return self.build_embeddings(documents)
 
+    def search(self, query: str, limit: int) -> list[dict]:
+        if self.embeddings is None or self.documents is None:
+            raise ValueError("No embeddings loaded. Call `load_or_create_embeddings` first.")
+        
+        query_embedding = self.generate_embedding(query)
+
+        results = []
+
+        for i, doc_embedding in enumerate(self.embeddings):
+            score = cosine_similarity(query_embedding, doc_embedding)
+            results.append((score, self.documents[i]))
+
+        results.sort(key=lambda x: x[0], reverse=True)
+
+        return [{"score": score, "title": doc['title'], "description": doc['description']} for score, doc in results[:limit]]
+
 def verify_model():
     ss = SemanticSearch()
     print(f"Model loaded: {ss.model}")
@@ -81,3 +96,28 @@ def embed_query_text(query: str):
     print(f"Query: {query}")
     print(f"First 3 dimensions: {embedding[:3]}")
     print(f"Shape: {embedding.shape}")
+
+def cosine_similarity(vec1: np.ndarray, vec2: np.ndarray) -> float:
+    dot_product = np.dot(vec1, vec2)
+    norm1 = np.linalg.norm(vec1)
+    norm2 = np.linalg.norm(vec2)
+
+    if norm1 == 0 or norm2 == 0:
+        return 0.0
+
+    return dot_product / (norm1 * norm2)
+
+def semantic_search(query: str, limit: int = LIMIT):
+    ss = SemanticSearch()
+    docs = import_data()
+    ss.load_or_create_embeddings(docs)
+    results = ss.search(query, limit)
+
+    print(f"Query: {query}")
+    print(f"Top {len(results)} results:")
+    print()
+    for i, result in enumerate(results, 1):
+        print(f"{i}. {result['title']} (score: {result['score']:.4f})")
+        print(f"    {result['description'][:100]}...")
+        print()
+

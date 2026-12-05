@@ -1,6 +1,7 @@
 import argparse
 
-from lib.semantic_search import embed_query_text, embed_text, verify_embeddings, verify_model
+from search_utils import LIMIT
+from lib.semantic_search import embed_query_text, embed_text, verify_embeddings, verify_model, semantic_search
 
 
 def main() -> None:
@@ -14,6 +15,11 @@ def main() -> None:
 
     embed_query = subparsers.add_parser("embed-query", help="Uses semantic model to embed user query")
     embed_query.add_argument("query", type=str, help="query to embed")
+
+    semantic_search_parser = subparsers.add_parser("search", help="Search movies using full semantic Search")
+    semantic_search_parser.add_argument("query", type=str, help="Search query")
+    semantic_search_parser.add_argument("--limit", type=int, nargs="?", default=LIMIT, help="Result set limit")
+
 
     args = parser.parse_args()
 
@@ -29,6 +35,9 @@ def main() -> None:
 
         case "embed-query":
             embed_query_text(args.query)
+
+        case "search":
+            semantic_search(args.query, args.limit)
 
         case _:
             parser.print_help()

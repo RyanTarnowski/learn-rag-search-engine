@@ -4,7 +4,7 @@ import pickle
 
 from pathlib import Path
 from collections import Counter, defaultdict
-from search_utils import BM25_B, BM25_K1, BM25_LIMIT, import_data, load_Stopwords, preprocess_text, process_token_match, tokenize_term, tokenize_text, PROJECT_ROOT
+from search_utils import BM25_B, BM25_K1, LIMIT, import_data, load_Stopwords, preprocess_text, process_token_match, tokenize_term, tokenize_text, PROJECT_ROOT
 
 
 STOPWORDS = load_Stopwords()
@@ -155,7 +155,7 @@ class InvertedIndex:
         bm25_idf = self.get_bm25_idf(term)
         return bm25_tf * bm25_idf
 
-    def bm25_search(self, query: str, limit: int = BM25_LIMIT) -> dict:
+    def bm25_search(self, query: str, limit: int = LIMIT) -> dict:
         preprocessed_text = preprocess_text(query)
         tokens = tokenize_text(preprocessed_text, STOPWORDS)
         scores = {}
@@ -207,7 +207,7 @@ def bm25_tf_command(doc_id: int, term: str, k1: float = BM25_K1, b: float = BM25
     bm25tf = invertedIndex.get_bm25_tf(doc_id, term, k1)
     print(f"BM25 TF score of '{term}' in document '{doc_id}': {bm25tf:.2f}")
 
-def bm25_search_command(query: str, limit: int = BM25_LIMIT):
+def bm25_search_command(query: str, limit: int = LIMIT):
     invertedIndex = InvertedIndex()
     invertedIndex.load()
     results = invertedIndex.bm25_search(query, limit)
