@@ -1,7 +1,7 @@
 import argparse
 
-from search_utils import BM25_B, BM25_K1, LIMIT
-from keyword_search import bm25_idf_command, bm25_search_command, bm25_tf_command, build_command, display_keyword_search_results, idf_command, keyword_search, tf_command, tfidf_commmand 
+from lib.search_utils import BM25_B, BM25_K1, LIMIT
+from lib.keyword_search import bm25_idf_command, bm25_search_command, bm25_tf_command, build_command, display_keyword_search_results, idf_command, keyword_search, tf_command, tfidf_commmand
 
 
 def main() -> None:

@@ -1,7 +1,7 @@
 import argparse
 
-from search_utils import LIMIT
-from lib.semantic_search import embed_query_text, embed_text, verify_embeddings, verify_model, semantic_search
+from lib.search_utils import CHUNK_LIMIT, LIMIT
+from lib.semantic_search import chunk_text, embed_query_text, embed_text, verify_embeddings, verify_model, semantic_search
 
 
 def main() -> None:
@@ -20,6 +20,9 @@ def main() -> None:
     semantic_search_parser.add_argument("query", type=str, help="Search query")
     semantic_search_parser.add_argument("--limit", type=int, nargs="?", default=LIMIT, help="Result set limit")
 
+    chunk_parser = subparsers.add_parser("chunk", help="Splits text into chunks of text")
+    chunk_parser.add_argument("text", type=str, help="Text to chunk")
+    chunk_parser.add_argument("--chunk-size", type=int, nargs="?", default=CHUNK_LIMIT, help="Size of chunks")
 
     args = parser.parse_args()
 
@@ -38,6 +41,9 @@ def main() -> None:
 
         case "search":
             semantic_search(args.query, args.limit)
+
+        case "chunk":
+            chunk_text(args.text, args.chunk_size)
 
         case _:
             parser.print_help()

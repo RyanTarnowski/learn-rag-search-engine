@@ -13,6 +13,7 @@ STOPWORDS_PATH = os.path.join(PROJECT_ROOT, "data", "stopwords.txt")
 BM25_K1 = 1.5
 BM25_B = 0.75
 LIMIT = 5
+CHUNK_LIMIT = 200
 
 def import_data():
     try: 
