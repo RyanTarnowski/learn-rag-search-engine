@@ -14,6 +14,8 @@ BM25_K1 = 1.5
 BM25_B = 0.75
 LIMIT = 5
 CHUNK_LIMIT = 200
+MAX_CHUNK_LIMIT = 4
+CHUNK_OVERLAP = 0
 
 def import_data():
     try: 

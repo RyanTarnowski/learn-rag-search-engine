@@ -1,10 +1,11 @@
 import os
-from nltk.corpus.reader import documents
 import numpy as np
+import re
 
+from nltk.corpus.reader import documents
 from pathlib import Path
 from sentence_transformers import SentenceTransformer
-from lib.search_utils import CHUNK_LIMIT, LIMIT, PROJECT_ROOT, import_data
+from lib.search_utils import CHUNK_LIMIT, CHUNK_OVERLAP, LIMIT, MAX_CHUNK_LIMIT, PROJECT_ROOT, import_data
 
 EMBEDDINGS_PATH = os.path.join(PROJECT_ROOT, "cache", "movie_embeddings.npy")
 
@@ -121,21 +122,51 @@ def semantic_search(query: str, limit: int = LIMIT):
         print(f"    {result['description'][:100]}...")
         print()
 
-def fixed_size_chunking(text: str, chunk_size: int = CHUNK_LIMIT) -> list[str]:
+def fixed_size_chunking(text: str, chunk_size: int = CHUNK_LIMIT, overlap: int = CHUNK_OVERLAP) -> list[str]:
     words = text.split()
     chunks = []
 
     n_words = len(words)
     i = 0
     while i < n_words:
-        chunk_words = words[i : i + chunk_size]
+        startIndex = i
+
+        if overlap > 0 and i >= chunk_size:
+            startIndex = startIndex - overlap
+
+        chunk_words = words[startIndex : i + chunk_size]
         chunks.append(" ".join(chunk_words))
         i += chunk_size
 
     return chunks
 
-def chunk_text(text: str, chunk_size: int = CHUNK_LIMIT) -> None:
-    chunks = fixed_size_chunking(text, chunk_size)
+def chunk_text(text: str, chunk_size: int = CHUNK_LIMIT, overlap: int = CHUNK_OVERLAP) -> None:
+    chunks = fixed_size_chunking(text, chunk_size, overlap)
     print(f"Chunking {len(text)} characters")
     for i, chunk in enumerate(chunks, 1):
         print(f"{i}. {chunk}")
+
+
+def semantic_chunking(text: str, max_chunk_size: int = MAX_CHUNK_LIMIT, overlap: int = CHUNK_OVERLAP) ->list[str]:
+    sentences = re.split(r"(?<=[.!?])\s+", text)
+    chunks = []
+    n_sentences = len(sentences)
+    startIndex = 0
+    endIndex = 0
+
+    while startIndex < n_sentences:
+        endIndex = startIndex + max_chunk_size
+        chunk_sentences = sentences[startIndex : endIndex]
+        chunks.append(" ".join(chunk_sentences))
+        startIndex = endIndex - overlap
+        if endIndex >= len(sentences):
+            break
+
+    return chunks
+
+def semantic_chunk_text(text: str, max_chunk_size: int = MAX_CHUNK_LIMIT, overlap: int = CHUNK_OVERLAP) -> None:
+    chunks = semantic_chunking(text, max_chunk_size, overlap)
+    print(f"Semantically chunking {len(text)} characters")
+    for i, chunk in enumerate(chunks, 1):
+        print(f"{i}. {chunk}")
+
