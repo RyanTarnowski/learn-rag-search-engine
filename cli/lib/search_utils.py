@@ -1,12 +1,13 @@
 import json
 import os
+from pathlib import Path
 import string
 
 from nltk.stem import PorterStemmer
 
 stemmer = PorterStemmer()
 
-PROJECT_ROOT = (os.path.dirname(os.path.dirname(__file__)))
+PROJECT_ROOT = Path(__file__).resolve().parents[2] #up two levels 
 DATA_PATH = os.path.join(PROJECT_ROOT, "data", "movies.json")
 STOPWORDS_PATH = os.path.join(PROJECT_ROOT, "data", "stopwords.txt")
 

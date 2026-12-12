@@ -147,7 +147,7 @@ def chunk_text(text: str, chunk_size: int = CHUNK_LIMIT, overlap: int = CHUNK_OV
         print(f"{i}. {chunk}")
 
 
-def semantic_chunking(text: str, max_chunk_size: int = MAX_CHUNK_LIMIT, overlap: int = CHUNK_OVERLAP) ->list[str]:
+def semantic_chunking(text: str, max_chunk_size: int = MAX_CHUNK_LIMIT, overlap: int = CHUNK_OVERLAP) -> list[str]:
     sentences = re.split(r"(?<=[.!?])\s+", text)
     chunks = []
     n_sentences = len(sentences)
