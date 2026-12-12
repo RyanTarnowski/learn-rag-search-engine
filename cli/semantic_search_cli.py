@@ -1,6 +1,7 @@
 import argparse
 from os import wait
 
+from lib.chunked_semantic_search import embed_chunks, search_chunked
 from lib.search_utils import CHUNK_LIMIT, CHUNK_OVERLAP, LIMIT, MAX_CHUNK_LIMIT
 from lib.semantic_search import chunk_text, embed_query_text, embed_text, semantic_chunk_text, verify_embeddings, verify_model, semantic_search
 
@@ -31,6 +32,12 @@ def main() -> None:
     semantic_chunk.add_argument("--max-chunk-size", type=int, nargs="?", default=MAX_CHUNK_LIMIT, help="Size of chunks")
     semantic_chunk.add_argument("--overlap", type=int, nargs="?", default=CHUNK_OVERLAP, help="length of overlap")
 
+    subparsers.add_parser("embed-chunks", help="Uses semantic model to embed document chunks")
+
+    search_chunded_parser = subparsers.add_parser("search-chunked", help="Search movies using full semantic Search")
+    search_chunded_parser.add_argument("query", type=str, help="Search query")
+    search_chunded_parser.add_argument("--limit", type=int, nargs="?", default=LIMIT, help="Result set limit")
+
     args = parser.parse_args()
 
     match args.command:
@@ -54,6 +61,12 @@ def main() -> None:
 
         case "semantic-chunk":
             semantic_chunk_text(args.text, args.max_chunk_size, args.overlap) 
+
+        case "embed-chunks":
+            embed_chunks()
+
+        case "search-chunked":
+            search_chunked(args.query, args.limit)
 
         case _:
             parser.print_help()
