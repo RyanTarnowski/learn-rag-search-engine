@@ -4,7 +4,6 @@ from pathlib import Path
 from typing import TypedDict
 
 import numpy as np
-from sentence_transformers.util import similarity
 from lib.search_utils import PROJECT_ROOT, import_data
 from lib.semantic_search import SemanticSearch, semantic_chunking, cosine_similarity
 

@@ -4,8 +4,7 @@ import pickle
 
 from pathlib import Path
 from collections import Counter, defaultdict
-from search_utils import BM25_B, BM25_K1, LIMIT, import_data, load_Stopwords, preprocess_text, process_token_match, tokenize_term, tokenize_text, PROJECT_ROOT
-
+from lib.search_utils import BM25_B, BM25_K1, LIMIT, import_data, load_Stopwords, preprocess_text, tokenize_term, tokenize_text, PROJECT_ROOT
 
 STOPWORDS = load_Stopwords()
 
