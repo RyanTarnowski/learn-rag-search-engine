@@ -18,6 +18,7 @@ CHUNK_LIMIT = 200
 MAX_CHUNK_LIMIT = 4
 CHUNK_OVERLAP = 0
 ALPHA = 0.5
+K_WEIGHT = 60
 
 def import_data():
     try: 

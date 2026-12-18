@@ -1,7 +1,7 @@
 import argparse
 
-from lib.search_utils import ALPHA, LIMIT
-from lib.hybrid_search import normalize, normalized_scores, weighted_search_results
+from lib.search_utils import ALPHA, K_WEIGHT, LIMIT
+from lib.hybrid_search import normalize, normalized_scores, rrf_search_results, weighted_search_results
 
 
 def main() -> None:
@@ -11,12 +11,17 @@ def main() -> None:
     normalize_parser = subparsers.add_parser("normalize", help="Normalize search result scores")
     normalize_parser.add_argument("scores", type=float, nargs="*", help="list of scores")
 
-    weighte_search_parser = subparsers.add_parser("weighted-search", help="Search movies using full BM25 scoring")
-    weighte_search_parser.add_argument("query", type=str, help="Search query")
-    weighte_search_parser.add_argument("--alpha", type=float, nargs="?", default=ALPHA, help="Result set alpha")
-    weighte_search_parser.add_argument("--limit", type=int, nargs="?", default=LIMIT, help="Result set limit")
+    weighted_search_parser = subparsers.add_parser("weighted-search", help="Search movies using weighted hybrid scoring")
+    weighted_search_parser.add_argument("query", type=str, help="Search query")
+    weighted_search_parser.add_argument("--alpha", type=float, nargs="?", default=ALPHA, help="Result set alpha")
+    weighted_search_parser.add_argument("--limit", type=int, nargs="?", default=LIMIT, help="Result set limit")
     
 
+    rrf_search_parser = subparsers.add_parser("rrf-search", help="Search movies using rrf scoring")
+    rrf_search_parser.add_argument("query", type=str, help="Search query")
+    rrf_search_parser.add_argument("--k", type=float, nargs="?", default=K_WEIGHT, help="Result set ranking weight")
+    rrf_search_parser.add_argument("--limit", type=int, nargs="?", default=LIMIT, help="Result set limit")
+    
     args = parser.parse_args()
 
     match args.command:
@@ -25,6 +30,9 @@ def main() -> None:
 
         case "weighted-search":
            weighted_search_results(args.query, args.alpha, args.limit) 
+
+        case "rrf-search":
+            rrf_search_results(args.query, args.k, args.limit)
 
         case _:
             parser.print_help()
