@@ -1,6 +1,6 @@
 import os
 
-
+from test_llm import expand_query, rewrite_query, spell_check_query
 from .search_utils import ALPHA, K_WEIGHT, LIMIT, import_data
 from .chunked_semantic_search import ChunkedSemanticSearch
 from .keyword_search import InvertedIndex
@@ -123,12 +123,26 @@ def weighted_search_results(query: str, alpha: float, limit: int = LIMIT):
         print(f"    {result['document'][:100]}...")
         print()
 
-def rrf_search_results(query: str, k: int = K_WEIGHT, limit: int = LIMIT):
+def rrf_search_results(query: str, k: int = K_WEIGHT, limit: int = LIMIT, enhancement: str = ""):
     docs = import_data()
     hs = HybridSearch(docs)
-    results = hs.rrf_search(query, k, limit)
+    enhanced_query = query
 
-    print(f"Query: {query}")
+    match enhancement:
+        case 'spell':
+            enhanced_query = spell_check_query(query)
+        case 'rewrite':
+            enhanced_query = rewrite_query(query)
+        case 'expand':
+            enhanced_query = expand_query(query)
+
+    results = hs.rrf_search(enhanced_query, k, limit)
+
+    if enhanced_query != query:
+        print(f"Enhanced query ({enhancement}): '{query}' -> '{enhanced_query}'\n")
+    else:
+        print(f"Query: '{query}'\n")
+
     print(f"Top {limit} results:")
     print()
     for i, result in enumerate(results, 1):

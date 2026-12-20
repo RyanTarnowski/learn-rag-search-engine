@@ -21,6 +21,7 @@ def main() -> None:
     rrf_search_parser.add_argument("query", type=str, help="Search query")
     rrf_search_parser.add_argument("--k", type=float, nargs="?", default=K_WEIGHT, help="Result set ranking weight")
     rrf_search_parser.add_argument("--limit", type=int, nargs="?", default=LIMIT, help="Result set limit")
+    rrf_search_parser.add_argument("--enhance", type=str, choices=['spell', 'rewrite', 'expand'], help="Query enhancement method")
     
     args = parser.parse_args()
 
@@ -32,7 +33,7 @@ def main() -> None:
            weighted_search_results(args.query, args.alpha, args.limit) 
 
         case "rrf-search":
-            rrf_search_results(args.query, args.k, args.limit)
+            rrf_search_results(args.query, args.k, args.limit, args.enhance)
 
         case _:
             parser.print_help()
