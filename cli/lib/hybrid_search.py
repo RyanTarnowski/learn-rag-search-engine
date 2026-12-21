@@ -1,6 +1,7 @@
 import os
+import time
 
-from test_llm import expand_query, rewrite_query, spell_check_query
+from test_llm import expand_query, rerank_individual, rewrite_query, spell_check_query
 from .search_utils import ALPHA, K_WEIGHT, LIMIT, import_data
 from .chunked_semantic_search import ChunkedSemanticSearch
 from .keyword_search import InvertedIndex
@@ -123,7 +124,7 @@ def weighted_search_results(query: str, alpha: float, limit: int = LIMIT):
         print(f"    {result['document'][:100]}...")
         print()
 
-def rrf_search_results(query: str, k: int = K_WEIGHT, limit: int = LIMIT, enhancement: str = ""):
+def rrf_search_results(query: str, k: int = K_WEIGHT, limit: int = LIMIT, enhancement: str = "", rerank: str = ""):
     docs = import_data()
     hs = HybridSearch(docs)
     enhanced_query = query
@@ -136,17 +137,31 @@ def rrf_search_results(query: str, k: int = K_WEIGHT, limit: int = LIMIT, enhanc
         case 'expand':
             enhanced_query = expand_query(query)
 
+
+    match rerank:
+        case 'individual':
+            limit = limit * 5
+
     results = hs.rrf_search(enhanced_query, k, limit)
+
+    match rerank:
+        case 'individual':
+            for result in results:
+                result["rerank"] = rerank_individual(query, result)
+                time.sleep(6)
 
     if enhanced_query != query:
         print(f"Enhanced query ({enhancement}): '{query}' -> '{enhanced_query}'\n")
     else:
         print(f"Query: '{query}'\n")
 
-    print(f"Top {limit} results:")
-    print()
-    for i, result in enumerate(results, 1):
+    print(f"Top {limit} results:\n")
+    for i, result in enumerate(sorted(results, key=lambda x:x['rerank'], reverse=True)[:limit], 1):
         print(f"{i}. {result['title']}")
+
+        if 'rerank' in result:
+            print(f"    Re-rank Score: {result['rerank']}/10")
+
         print(f"    RRF Score: {result['rrf_Score']:.4f}")
         print(f"    BM25: {result['bm25_rank']:.4f}, Semantic: {result['semantic_rank']:.4f}")
         print(f"    {result['document'][:100]}...")

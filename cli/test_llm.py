@@ -99,5 +99,32 @@ User query: "{query}"
 
     return response.choices[0].message.content
 
+def rerank_individual(query: str, doc) -> str:
+    prompt = f"""Rate how well this movie matches the search query.
+
+Query: "{query}"
+Movie: {doc.get("title", "")} - {doc.get("document", "")}
+
+Consider:
+- Direct relevance to query
+- User intent (what they're looking for)
+- Content appropriateness
+
+Rate 0-10 (10 = perfect match).
+Output ONLY the number in your response, no other text or explanation.
+
+Score:"""
+
+    response = client.chat.completions.create(
+        model=model, 
+        messages=[{"role": "user", "content": prompt}]
+    )
+
+    if response.choices[0].message.content is None:
+        return query
+
+    return response.choices[0].message.content
+
+
 if __name__ == "__main__":
     main()
