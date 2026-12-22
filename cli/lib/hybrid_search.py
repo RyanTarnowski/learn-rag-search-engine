@@ -1,7 +1,8 @@
 import os
 import time
+import json
 
-from test_llm import expand_query, rerank_individual, rewrite_query, spell_check_query
+from test_llm import expand_query, rerank_batch, rerank_individual, rewrite_query, spell_check_query
 from .search_utils import ALPHA, K_WEIGHT, LIMIT, import_data
 from .chunked_semantic_search import ChunkedSemanticSearch
 from .keyword_search import InvertedIndex
@@ -124,46 +125,55 @@ def weighted_search_results(query: str, alpha: float, limit: int = LIMIT):
         print(f"    {result['document'][:100]}...")
         print()
 
-def rrf_search_results(query: str, k: int = K_WEIGHT, limit: int = LIMIT, enhancement: str = "", rerank: str = ""):
-    docs = import_data()
-    hs = HybridSearch(docs)
-    enhanced_query = query
+def rrf_search_results(query: str, k: int = K_WEIGHT, limit: int = LIMIT, enhancement: str = "none", rerank: str = "none"):
+    enhanced_query = enhance_query(query, enhancement)
+    results = rerank_results(enhanced_query, rerank, limit, k)
 
-    match enhancement:
-        case 'spell':
-            enhanced_query = spell_check_query(query)
-        case 'rewrite':
-            enhanced_query = rewrite_query(query)
-        case 'expand':
-            enhanced_query = expand_query(query)
-
-
-    match rerank:
-        case 'individual':
-            limit = limit * 5
-
-    results = hs.rrf_search(enhanced_query, k, limit)
-
-    match rerank:
-        case 'individual':
-            for result in results:
-                result["rerank"] = rerank_individual(query, result)
-                time.sleep(6)
-
-    if enhanced_query != query:
-        print(f"Enhanced query ({enhancement}): '{query}' -> '{enhanced_query}'\n")
-    else:
-        print(f"Query: '{query}'\n")
-
+    print(f"Enhancement mode: {enhancement}")
+    print(f"Re-rank mode: {rerank}")
     print(f"Top {limit} results:\n")
-    for i, result in enumerate(sorted(results, key=lambda x:x['rerank'], reverse=True)[:limit], 1):
+    for i, result in enumerate(results, 1):
         print(f"{i}. {result['title']}")
+        print(f"    Doc ID: {result['id']}")
 
         if 'rerank' in result:
-            print(f"    Re-rank Score: {result['rerank']}/10")
+            print(f"    Re-rank Score: {result['rerank']}/{limit}")
 
         print(f"    RRF Score: {result['rrf_Score']:.4f}")
         print(f"    BM25: {result['bm25_rank']:.4f}, Semantic: {result['semantic_rank']:.4f}")
-        print(f"    {result['document'][:100]}...")
-        print()
+        print(f"    {result['document'][:100]}...\n")
+
+def enhance_query(query: str, enhancement: str) -> str:
+    match enhancement:
+        case 'spell':
+            return spell_check_query(query)
+        case 'rewrite':
+            return rewrite_query(query)
+        case 'expand':
+            return expand_query(query)
+        case _:
+            return query
+
+def rerank_results(query: str, rerank_method: str, limit: int, k: int) -> list[dict]:
+    docs = import_data()
+    hs = HybridSearch(docs)
+
+    match rerank_method:
+        case 'individual':
+            results = hs.rrf_search(query, k, limit * 5)
+            for result in results:
+                result["rerank"] = rerank_individual(query, result)
+                time.sleep(6)
+            return sorted(results, key=lambda x:x['rerank'], reverse=True)[:limit]
+        case 'batch':
+            results = hs.rrf_search(query, k, limit * 5)
+            batch_results = rerank_batch(query, results)
+            batch_ranks = json.loads(batch_results)
+            rank_map = {id: rank for rank, id in enumerate(batch_ranks, 1)}
+
+            for result in results:
+                result['rerank'] = rank_map.get(result['id'])
+            return sorted(results, key=lambda x:x['rerank'])[:limit]
+        case _:
+            return hs.rrf_search(query, k, limit)
 
