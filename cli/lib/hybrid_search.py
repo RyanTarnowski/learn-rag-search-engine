@@ -6,7 +6,7 @@ from test_llm import expand_query, rerank_batch, rerank_individual, rewrite_quer
 from .search_utils import ALPHA, K_WEIGHT, LIMIT, import_data
 from .chunked_semantic_search import ChunkedSemanticSearch
 from .keyword_search import InvertedIndex
-
+from sentence_transformers import CrossEncoder
 
 class HybridSearch:
     def __init__(self, documents: list[dict]) -> None:
@@ -138,7 +138,6 @@ def rrf_search_results(query: str, k: int = K_WEIGHT, limit: int = LIMIT, enhanc
 
         if 'rerank' in result:
             print(f"    Re-rank Score: {result['rerank']}/{limit}")
-
         print(f"    RRF Score: {result['rrf_Score']:.4f}")
         print(f"    BM25: {result['bm25_rank']:.4f}, Semantic: {result['semantic_rank']:.4f}")
         print(f"    {result['document'][:100]}...\n")
@@ -174,6 +173,19 @@ def rerank_results(query: str, rerank_method: str, limit: int, k: int) -> list[d
             for result in results:
                 result['rerank'] = rank_map.get(result['id'])
             return sorted(results, key=lambda x:x['rerank'])[:limit]
+        case 'cross_encoder':
+            results = hs.rrf_search(query, k, limit * 5)
+            cross_encoder = CrossEncoder("cross-encoder/ms-marco-TinyBERT-L2-v2")
+            
+            pairs = []
+            for doc in results:
+                pairs.append([query, f"{doc.get('title', '')} - {doc.get('document', '')}"])
+
+            scores = cross_encoder.predict(pairs)
+
+            for result, score in zip(results, scores):
+                result['rerank'] = score
+            return sorted(results, key=lambda x:x['rerank'], reverse=True)[:limit]
         case _:
             return hs.rrf_search(query, k, limit)
 
