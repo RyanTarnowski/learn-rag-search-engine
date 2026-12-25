@@ -10,6 +10,7 @@ stemmer = PorterStemmer()
 PROJECT_ROOT = Path(__file__).resolve().parents[2] #up two levels 
 DATA_PATH = os.path.join(PROJECT_ROOT, "data", "movies.json")
 STOPWORDS_PATH = os.path.join(PROJECT_ROOT, "data", "stopwords.txt")
+GOLDEN_DATA_PATH = os.path.join(PROJECT_ROOT, "data", "golden_dataset.json")
 
 BM25_K1 = 1.5
 BM25_B = 0.75
@@ -20,13 +21,22 @@ CHUNK_OVERLAP = 0
 ALPHA = 0.5
 K_WEIGHT = 60
 
-def import_data():
+def import_data(path: str = DATA_PATH):
     try: 
-        with open(DATA_PATH, "r", encoding="utf-8") as file:
+        with open(path, "r", encoding="utf-8") as file:
             data = json.load(file)
-            return data["movies"]
+
+            print(f"file path: {path}")
+            if path == DATA_PATH:
+                print("return movies data")
+                return data["movies"]
+            elif path == GOLDEN_DATA_PATH:
+                print("return golden data")
+                return data["test_cases"]
+            else:
+                return data
     except FileNotFoundError:
-        print(f"Error: File {DATA_PATH} does not exist")
+        print(f"Error: File {path} does not exist")
         return []
     except json.JSONDecodeError:
         print("Error: file contains invalid json formatting")

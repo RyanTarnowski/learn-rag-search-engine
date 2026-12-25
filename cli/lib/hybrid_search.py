@@ -79,6 +79,8 @@ class HybridSearch:
         return sorted(results, key=lambda x: x["rrf_Score"], reverse=True)[:limit]
 
 def rrf_score(rank: int, k: int = 60) -> float:
+    if rank == 0:
+        return 0.0
     return 1 / (k + rank)
 
 def hybrid_score(bm25_score: float, semantic_score: float, alpha: float = ALPHA) -> float:
