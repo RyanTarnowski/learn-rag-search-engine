@@ -26,12 +26,9 @@ def import_data(path: str = DATA_PATH):
         with open(path, "r", encoding="utf-8") as file:
             data = json.load(file)
 
-            print(f"file path: {path}")
             if path == DATA_PATH:
-                print("return movies data")
                 return data["movies"]
             elif path == GOLDEN_DATA_PATH:
-                print("return golden data")
                 return data["test_cases"]
             else:
                 return data

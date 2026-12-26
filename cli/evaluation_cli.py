@@ -32,9 +32,11 @@ def main() -> None:
                 relevant_retrieved += 1
 
         precision = relevant_retrieved / total_retrieved
+        recall = relevant_retrieved / len(case['relevant_docs'])
 
         print(f"- Query: {case['query']}")
         print(f"  - Precision@{limit}: {precision:.4f}")
+        print(f"  - Recall@{limit}: {recall:.4f}")
         print(f"  - Retrieved: {titles}")
         print(f"  - Relevant: {case['relevant_docs']}\n")
 
