@@ -21,8 +21,9 @@ def main() -> None:
     rrf_search_parser.add_argument("query", type=str, help="Search query")
     rrf_search_parser.add_argument("--k", type=float, nargs="?", default=K_WEIGHT, help="Result set ranking weight")
     rrf_search_parser.add_argument("--limit", type=int, nargs="?", default=LIMIT, help="Result set limit")
-    rrf_search_parser.add_argument("--enhance", type=str, choices=['spell', 'rewrite', 'expand'], help="Query enhancement method")
-    rrf_search_parser.add_argument("--rerank-method", type=str, choices=['individual', 'batch', 'cross_encoder'], help="Query rerank method")
+    rrf_search_parser.add_argument("--enhance", type=str, choices=['spell', 'rewrite', 'expand'], default='none', help="Query enhancement method")
+    rrf_search_parser.add_argument("--rerank-method", type=str, choices=['individual', 'batch', 'cross_encoder'], default='none', help="Query rerank method")
+    rrf_search_parser.add_argument("--evaluate", action=argparse.BooleanOptionalAction, default=False, help="Flag to set evaluation of results to on or off")
     
     args = parser.parse_args()
 
@@ -34,7 +35,7 @@ def main() -> None:
            weighted_search_results(args.query, args.alpha, args.limit) 
 
         case "rrf-search":
-            rrf_search_results(args.query, args.k, args.limit, args.enhance, args.rerank_method)
+            rrf_search_results(args.query, args.k, args.limit, args.enhance, args.rerank_method, args.evaluate)
 
         case _:
             parser.print_help()

@@ -2,11 +2,12 @@ import os
 import time
 import json
 
-from test_llm import expand_query, rerank_batch, rerank_individual, rewrite_query, spell_check_query
+from test_llm import evaluate_batch, expand_query, rerank_batch, rerank_individual, rewrite_query, spell_check_query
 from .search_utils import ALPHA, K_WEIGHT, LIMIT, import_data
 from .chunked_semantic_search import ChunkedSemanticSearch
 from .keyword_search import InvertedIndex
 from sentence_transformers import CrossEncoder
+
 
 class HybridSearch:
     def __init__(self, documents: list[dict]) -> None:
@@ -127,7 +128,7 @@ def weighted_search_results(query: str, alpha: float, limit: int = LIMIT):
         print(f"    {result['document'][:100]}...")
         print()
 
-def rrf_search_results(query: str, k: int = K_WEIGHT, limit: int = LIMIT, enhancement: str = "none", rerank: str = "none"):
+def rrf_search_results(query: str, k: int = K_WEIGHT, limit: int = LIMIT, enhancement: str = "none", rerank: str = "none", evaluate: bool = False):
     enhanced_query = enhance_query(query, enhancement)
     results = rerank_results(enhanced_query, rerank, limit, k)
 
@@ -144,6 +145,13 @@ def rrf_search_results(query: str, k: int = K_WEIGHT, limit: int = LIMIT, enhanc
         print(f"    BM25: {result['bm25_rank']:.4f}, Semantic: {result['semantic_rank']:.4f}")
         print(f"    {result['document'][:100]}...\n")
 
+    if evaluate:
+        print("Evaluating reullts...\n")
+        eval_results = evaluate_results(query, results)
+        
+        for i, result in enumerate(eval_results, 1):
+            print(f"{i}. {result['title']}: {result['eval_rank']}/3")
+
 def enhance_query(query: str, enhancement: str) -> str:
     match enhancement:
         case 'spell':
@@ -158,16 +166,20 @@ def enhance_query(query: str, enhancement: str) -> str:
 def rerank_results(query: str, rerank_method: str, limit: int, k: int) -> list[dict]:
     docs = import_data()
     hs = HybridSearch(docs)
+    search_limit = limit
+
+    if rerank_method != 'none' and rerank_method is not None:
+        search_limit = limit * 5
+
+    results = hs.rrf_search(query, k, search_limit)
 
     match rerank_method:
         case 'individual':
-            results = hs.rrf_search(query, k, limit * 5)
             for result in results:
                 result["rerank"] = rerank_individual(query, result)
                 time.sleep(6)
             return sorted(results, key=lambda x:x['rerank'], reverse=True)[:limit]
         case 'batch':
-            results = hs.rrf_search(query, k, limit * 5)
             batch_results = rerank_batch(query, results)
             batch_ranks = json.loads(batch_results)
             rank_map = {id: rank for rank, id in enumerate(batch_ranks, 1)}
@@ -176,7 +188,6 @@ def rerank_results(query: str, rerank_method: str, limit: int, k: int) -> list[d
                 result['rerank'] = rank_map.get(result['id'])
             return sorted(results, key=lambda x:x['rerank'])[:limit]
         case 'cross_encoder':
-            results = hs.rrf_search(query, k, limit * 5)
             cross_encoder = CrossEncoder("cross-encoder/ms-marco-TinyBERT-L2-v2")
             
             pairs = []
@@ -189,5 +200,14 @@ def rerank_results(query: str, rerank_method: str, limit: int, k: int) -> list[d
                 result['rerank'] = score
             return sorted(results, key=lambda x:x['rerank'], reverse=True)[:limit]
         case _:
-            return hs.rrf_search(query, k, limit)
+            return results
+
+def evaluate_results(query: str, results: list[dict]) -> list[dict]:
+    evaluations = evaluate_batch(query, results)
+    evaluation_ranks = json.loads(evaluations)
+
+    for result, rank in zip(results, evaluation_ranks):
+        result['eval_rank'] = rank
+
+    return sorted(results, key=lambda x:x['eval_rank'], reverse=True)
 

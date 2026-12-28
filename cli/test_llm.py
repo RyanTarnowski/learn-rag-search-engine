@@ -155,5 +155,35 @@ Ranking:"""
 
     return response.choices[0].message.content
 
+def evaluate_batch(query: str, docs) -> str:
+    prompt = f"""Rate how relevant each result is to this query on a 0-3 scale:
+
+Query: "{query}"
+
+Results:
+{docs}
+
+Scale:
+- 3: Highly relevant
+- 2: Relevant
+- 1: Marginally relevant
+- 0: Not relevant
+
+Do NOT give any numbers other than 0, 1, 2, or 3.
+
+Return ONLY the scores in the same order you were given the documents. Return a valid JSON list, nothing else. For example:
+
+[2, 0, 3, 2, 0, 1]"""
+
+    response = client.chat.completions.create(
+        model=model, 
+        messages=[{"role": "user", "content": prompt}]
+    )
+
+    if response.choices[0].message.content is None:
+        return query
+
+    return response.choices[0].message.content
+
 if __name__ == "__main__":
     main()
