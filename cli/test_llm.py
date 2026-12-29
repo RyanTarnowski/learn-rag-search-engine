@@ -185,5 +185,27 @@ Return ONLY the scores in the same order you were given the documents. Return a 
 
     return response.choices[0].message.content
 
+def rrf_search_query_summary(query: str, docs) -> str:
+    prompt = f"""You are a RAG agent for Webflyx, a movie streaming service.
+Your task is to provide a natural-language answer to the user's query based on documents retrieved during search.
+Provide a comprehensive answer that addresses the user's query.
+
+Query: {query}
+
+Documents:
+{docs}
+
+Answer:"""
+
+    response = client.chat.completions.create(
+        model=model, 
+        messages=[{"role": "user", "content": prompt}]
+    )
+
+    if response.choices[0].message.content is None:
+        return query
+
+    return response.choices[0].message.content
+
 if __name__ == "__main__":
     main()
