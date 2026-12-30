@@ -185,7 +185,7 @@ Return ONLY the scores in the same order you were given the documents. Return a 
 
     return response.choices[0].message.content
 
-def rrf_search_query_summary(query: str, docs) -> str:
+def rag_query_generation(query: str, docs) -> str:
     prompt = f"""You are a RAG agent for Webflyx, a movie streaming service.
 Your task is to provide a natural-language answer to the user's query based on documents retrieved during search.
 Provide a comprehensive answer that addresses the user's query.
@@ -196,6 +196,31 @@ Documents:
 {docs}
 
 Answer:"""
+
+    response = client.chat.completions.create(
+        model=model, 
+        messages=[{"role": "user", "content": prompt}]
+    )
+
+    if response.choices[0].message.content is None:
+        return query
+
+    return response.choices[0].message.content
+
+def rag_query_summary(query: str, docs) -> str:
+    prompt = f"""Provide information useful to the query below by synthesizing data from multiple search results in detail.
+
+The goal is to provide comprehensive information so that users know what their options are.
+Your response should be information-dense and concise, with several key pieces of information about the genre, plot, etc. of each movie.
+
+This should be tailored to Webflyx users. Webflyx is a movie streaming service.
+
+Query: {query}
+
+Search results:
+{docs}
+
+Provide a comprehensive 3–4 sentence answer that combines information from multiple sources:"""
 
     response = client.chat.completions.create(
         model=model, 
