@@ -232,5 +232,61 @@ Provide a comprehensive 3–4 sentence answer that combines information from mul
 
     return response.choices[0].message.content
 
+def rag_query_summary_citations(query: str, docs) -> str:
+    prompt = f"""Answer the query below and give information based on the provided documents.
+
+The answer should be tailored to users of Webflyx, a movie streaming service.
+If not enough information is available to provide a good answer, say so, but give the best answer possible while citing the sources available.
+
+Query: {query}
+
+Documents:
+{docs}
+
+Instructions:
+- Provide a comprehensive answer that addresses the query
+- Cite sources in the format [1], [2], etc. when referencing information
+- If sources disagree, mention the different viewpoints
+- If the answer isn't in the provided documents, say "I don't have enough information"
+- Be direct and informative
+
+Answer:"""
+
+    response = client.chat.completions.create(
+        model=model, 
+        messages=[{"role": "user", "content": prompt}]
+    )
+
+    if response.choices[0].message.content is None:
+        return query
+
+    return response.choices[0].message.content
+
+def rag_query_question(query: str, docs) -> str:
+    prompt = f"""Answer the user's question based on the provided movies that are available on Webflyx, a streaming service.
+
+Question: {query}
+
+Documents:
+{docs}
+
+Instructions:
+- Answer questions directly and concisely
+- Be casual and conversational
+- Don't be cringe or hype-y
+- Talk like a normal person would in a chat conversation
+
+Answer:"""
+
+    response = client.chat.completions.create(
+        model=model, 
+        messages=[{"role": "user", "content": prompt}]
+    )
+
+    if response.choices[0].message.content is None:
+        return query
+
+    return response.choices[0].message.content
+
 if __name__ == "__main__":
     main()
